@@ -157,7 +157,7 @@ def listen_auto():
         cli_files = list(WHISPER_DIR.rglob("whisper-cli.exe"))
         if not cli_files or not MODEL.is_file():
             raise MicrophoneError(f"Whisper ou modelo não encontrado nas pastas stt: {MODEL.name}")
-        print("Reconhecendo sua fala...")
+        print(f"Reconhecendo sua fala com {MODEL.name}...")
         command = [str(cli_files[0]), "-m", str(MODEL), "-f", str(recording),
                    "-l", "pt", "-otxt", "-of", str(output_prefix)]
         whisper_start = perf_counter()
@@ -166,6 +166,7 @@ def listen_auto():
                                     capture_output=True, timeout=180, check=False)
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise MicrophoneError(f"Falha ao executar Whisper: {exc}") from exc
+        print(f"[Whisper (transcrição): {perf_counter() - whisper_start:.2f} s]")
         transcript_file = Path(str(output_prefix) + ".txt")
         if result.returncode != 0 or not transcript_file.is_file():
             details = result.stderr.decode("utf-8", errors="replace").strip()
