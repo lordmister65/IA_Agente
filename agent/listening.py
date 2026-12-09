@@ -1,11 +1,13 @@
 """Captura do microfone e transcrição offline com whisper.cpp."""
 from pathlib import Path
+import os
+import sys
 import subprocess
 import tempfile
 import wave
 from time import perf_counter
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(os.environ["IA_ASSET_ROOT"]).resolve() if os.environ.get("IA_ASSET_ROOT") else (Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent)
 WHISPER_DIR = ROOT / "stt" / "whisper"
 BASE_MODEL = ROOT / "stt" / "models" / "ggml-base.bin"
 TINY_MODEL = ROOT / "stt" / "models" / "ggml-tiny.bin"
