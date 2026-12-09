@@ -11,3 +11,8 @@ downloads/
 *.onnx
 .idea/
 .vscode/
+
+# Builds portáteis e artefatos do PyInstaller
+build/
+dist/
+*.spec
