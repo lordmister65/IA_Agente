@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import wave
+from time import perf_counter
 
 ROOT = Path(__file__).resolve().parent.parent
 WHISPER_DIR = ROOT / "stt" / "whisper"
@@ -65,6 +66,7 @@ def listen():
             str(cli_files[0]), "-m", str(MODEL), "-f", str(recording),
             "-l", "pt", "-otxt", "-of", str(output_prefix),
         ]
+        whisper_start = perf_counter()
         try:
             result = subprocess.run(
                 command, cwd=str(cli_files[0].parent), capture_output=True,
@@ -72,6 +74,7 @@ def listen():
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise MicrophoneError(f"Falha ao executar Whisper: {exc}") from exc
+        print(f"[Whisper (transcrição): {perf_counter() - whisper_start:.2f} s]")
         transcript_file = Path(str(output_prefix) + ".txt")
         if result.returncode != 0 or not transcript_file.is_file():
             details = result.stderr.decode("utf-8", errors="replace").strip()
@@ -157,6 +160,7 @@ def listen_auto():
         print("Reconhecendo sua fala...")
         command = [str(cli_files[0]), "-m", str(MODEL), "-f", str(recording),
                    "-l", "pt", "-otxt", "-of", str(output_prefix)]
+        whisper_start = perf_counter()
         try:
             result = subprocess.run(command, cwd=str(cli_files[0].parent),
                                     capture_output=True, timeout=180, check=False)
