@@ -6,7 +6,9 @@ import wave
 
 ROOT = Path(__file__).resolve().parent.parent
 WHISPER_DIR = ROOT / "stt" / "whisper"
-MODEL = ROOT / "stt" / "models" / "ggml-tiny.bin"
+BASE_MODEL = ROOT / "stt" / "models" / "ggml-base.bin"
+TINY_MODEL = ROOT / "stt" / "models" / "ggml-tiny.bin"
+MODEL = BASE_MODEL if BASE_MODEL.is_file() else TINY_MODEL
 
 
 class MicrophoneError(RuntimeError):
@@ -24,7 +26,7 @@ def listen():
     if not cli_files:
         raise MicrophoneError("whisper-cli.exe não encontrado em stt\\whisper")
     if not MODEL.is_file():
-        raise MicrophoneError("Modelo não encontrado em stt\\models\\ggml-tiny.bin")
+        raise MicrophoneError(f"Modelo de voz não encontrado: {MODEL}")
 
     with tempfile.TemporaryDirectory(prefix="ia_agente_mic_") as folder:
         recording = Path(folder) / "pergunta.wav"
@@ -58,7 +60,7 @@ def listen():
             wav.setframerate(sample_rate)
             wav.writeframes(b"".join(chunks))
 
-        print("Reconhecendo sua fala...")
+        print(f"Reconhecendo sua fala com {MODEL.name}...")
         command = [
             str(cli_files[0]), "-m", str(MODEL), "-f", str(recording),
             "-l", "pt", "-otxt", "-of", str(output_prefix),
@@ -151,7 +153,7 @@ def listen_auto():
             wav.writeframes(b"".join(chunks))
         cli_files = list(WHISPER_DIR.rglob("whisper-cli.exe"))
         if not cli_files or not MODEL.is_file():
-            raise MicrophoneError("Whisper ou modelo Tiny não encontrado nas pastas stt.")
+            raise MicrophoneError(f"Whisper ou modelo não encontrado nas pastas stt: {MODEL.name}")
         print("Reconhecendo sua fala...")
         command = [str(cli_files[0]), "-m", str(MODEL), "-f", str(recording),
                    "-l", "pt", "-otxt", "-of", str(output_prefix)]
