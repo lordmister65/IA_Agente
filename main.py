@@ -1,4 +1,4 @@
-"""IA Agente escolar offline: python main.py [--check | --benchmark]."""
+"""IA Agente escolar offline: python main.py [--check | --benchmark | --voice]."""
 import argparse
 import sys
 from time import perf_counter
@@ -11,6 +11,7 @@ def main():
     parser = argparse.ArgumentParser(description="IA Agente — chat offline")
     parser.add_argument("--check", action="store_true", help="Verifica o servidor local")
     parser.add_argument("--benchmark", action="store_true", help="Mede uma resposta")
+    parser.add_argument("--voice", action="store_true", help="Lê respostas em voz alta pelo Piper")
     args = parser.parse_args()
     try:
         settings = Settings()
@@ -28,7 +29,9 @@ def main():
             print("Resposta:", answer)
             print(f"Tempo total: {perf_counter() - start:.2f} segundos")
             return 0
-        print("IA Agente offline — chat em português")
+        if args.voice:
+            from agent.speech import VoiceError, speak
+        print("IA Agente offline — chat em português" + (" + voz" if args.voice else ""))
         print("Comandos: /limpar, /sair")
         while True:
             try:
@@ -48,7 +51,12 @@ def main():
             answer = llm.chat(settings.model, conversation.messages(question))
             conversation.remember(question, answer)
             print("\nAgente:", answer)
-            print(f"[{perf_counter() - start:.1f} s]")
+            print(f"[{perf_counter() - start:.1f} s para gerar a resposta]")
+            if args.voice:
+                try:
+                    speak(answer)
+                except VoiceError as error:
+                    print("Aviso: falha na voz:", error, file=sys.stderr)
     except (LocalLLMError, ValueError) as error:
         print("Erro:", error, file=sys.stderr)
         return 1
