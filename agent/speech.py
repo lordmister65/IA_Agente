@@ -1,10 +1,11 @@
 """Síntese de fala offline com Piper para Windows (sem dependências Python extras)."""
 from pathlib import Path
+import os
 import subprocess
 import tempfile
 import sys
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(os.environ["IA_ASSET_ROOT"]).resolve() if os.environ.get("IA_ASSET_ROOT") else (Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent)
 PIPER = ROOT / "voice" / "piper" / "piper.exe"
 MODEL = ROOT / "voice" / "piper" / "pt_BR-faber-medium.onnx"
 CONFIG = ROOT / "voice" / "piper" / "pt_BR-faber-medium.onnx.json"
