@@ -13,7 +13,10 @@ def main():
     parser.add_argument("--benchmark", action="store_true", help="Mede uma resposta")
     parser.add_argument("--voice", action="store_true", help="Lê respostas em voz alta pelo Piper")
     parser.add_argument("--mic", action="store_true", help="Perguntas por microfone com Whisper.cpp")
+    parser.add_argument("--auto", action="store_true", help="Detecta sua fala automaticamente; requer --mic")
     args = parser.parse_args()
+    if args.auto and not args.mic:
+        parser.error("--auto requer --mic")
     try:
         settings = Settings()
         llm = LocalLLM(settings.url, settings.timeout)
@@ -33,13 +36,13 @@ def main():
         if args.voice:
             from agent.speech import VoiceError, speak
         if args.mic:
-            from agent.listening import MicrophoneError, listen
+            from agent.listening import MicrophoneError, listen, listen_auto
         print("IA Agente offline — chat em português" + (" + microfone" if args.mic else "") + (" + voz" if args.voice else ""))
-        print("Comandos: /limpar, /sair")
+        print("Modo automático: fale sua pergunta; Ctrl+C para sair." if args.auto else "Comandos: /limpar, /sair")
         while True:
             try:
                 if args.mic:
-                    command = input("\nEnter para falar (/sair para encerrar, /limpar para limpar): ").strip().lower()
+                    command = "" if args.auto else input("\nEnter para falar (/sair para encerrar, /limpar para limpar): ").strip().lower()
                     if command in ("/sair", "sair", "/exit"):
                         return 0
                     if command == "/limpar":
@@ -47,7 +50,7 @@ def main():
                         print("Histórico limpo.")
                         continue
                     try:
-                        question = listen()
+                        question = listen_auto() if args.auto else listen()
                         print("Você:", question)
                     except MicrophoneError as error:
                         print("Aviso: falha no microfone/transcrição:", error, file=sys.stderr)
