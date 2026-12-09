@@ -1,4 +1,4 @@
-"""IA Agente escolar offline: python main.py [--check | --benchmark | --voice]."""
+"""IA Agente escolar offline: python main.py [--check | --benchmark | --voice | --mic]."""
 import argparse
 import sys
 from time import perf_counter
@@ -12,6 +12,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="Verifica o servidor local")
     parser.add_argument("--benchmark", action="store_true", help="Mede uma resposta")
     parser.add_argument("--voice", action="store_true", help="Lê respostas em voz alta pelo Piper")
+    parser.add_argument("--mic", action="store_true", help="Perguntas por microfone com Whisper.cpp")
     args = parser.parse_args()
     try:
         settings = Settings()
@@ -31,11 +32,28 @@ def main():
             return 0
         if args.voice:
             from agent.speech import VoiceError, speak
-        print("IA Agente offline — chat em português" + (" + voz" if args.voice else ""))
+        if args.mic:
+            from agent.listening import MicrophoneError, listen
+        print("IA Agente offline — chat em português" + (" + microfone" if args.mic else "") + (" + voz" if args.voice else ""))
         print("Comandos: /limpar, /sair")
         while True:
             try:
-                question = input("\nVocê: ").strip()
+                if args.mic:
+                    command = input("\nEnter para falar (/sair para encerrar, /limpar para limpar): ").strip().lower()
+                    if command in ("/sair", "sair", "/exit"):
+                        return 0
+                    if command == "/limpar":
+                        conversation.clear()
+                        print("Histórico limpo.")
+                        continue
+                    try:
+                        question = listen()
+                        print("Você:", question)
+                    except MicrophoneError as error:
+                        print("Aviso: falha no microfone/transcrição:", error, file=sys.stderr)
+                        continue
+                else:
+                    question = input("\nVocê: ").strip()
             except (KeyboardInterrupt, EOFError):
                 print("\nAté logo!")
                 return 0
