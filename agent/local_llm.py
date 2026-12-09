@@ -41,7 +41,7 @@ class LocalLLM:
             "messages": messages,
             "stream": False,
             "temperature": 0.5,
-            "max_tokens": 256,
+            "max_tokens": 128,
         })
         try:
             content = result["choices"][0]["message"]["content"]
