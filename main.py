@@ -84,8 +84,7 @@ def main():
                     print(f"[Piper (geração + reprodução): {perf_counter() - voice_start:.2f} s]")
                 except VoiceError as error:
                     print("Aviso: falha na voz:", error, file=sys.stderr)
-            if args.mic:
-                print("[Dica: o tempo de escuta inclui sua fala; veja abaixo o tempo exclusivo do Whisper.]")
+
     except (LocalLLMError, ValueError) as error:
         print("Erro:", error, file=sys.stderr)
         return 1
