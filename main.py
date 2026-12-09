@@ -50,8 +50,11 @@ def main():
                         print("Histórico limpo.")
                         continue
                     try:
+                        audio_start = perf_counter()
                         question = listen_auto() if args.auto else listen()
+                        audio_elapsed = perf_counter() - audio_start
                         print("Você:", question)
+                        print(f"[Escuta + transcrição: {audio_elapsed:.2f} s (inclui tempo falando e silêncio)]")
                     except MicrophoneError as error:
                         print("Aviso: falha no microfone/transcrição:", error, file=sys.stderr)
                         continue
@@ -72,12 +75,17 @@ def main():
             answer = llm.chat(settings.model, conversation.messages(question))
             conversation.remember(question, answer)
             print("\nAgente:", answer)
-            print(f"[{perf_counter() - start:.1f} s para gerar a resposta]")
+            llm_elapsed = perf_counter() - start
+            print(f"[Qwen3 (geração da resposta): {llm_elapsed:.2f} s]")
             if args.voice:
+                voice_start = perf_counter()
                 try:
                     speak(answer)
+                    print(f"[Piper (geração + reprodução): {perf_counter() - voice_start:.2f} s]")
                 except VoiceError as error:
                     print("Aviso: falha na voz:", error, file=sys.stderr)
+            if args.mic:
+                print("[Dica: o tempo de escuta inclui sua fala; veja abaixo o tempo exclusivo do Whisper.]")
     except (LocalLLMError, ValueError) as error:
         print("Erro:", error, file=sys.stderr)
         return 1
