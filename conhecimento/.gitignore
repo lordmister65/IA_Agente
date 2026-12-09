@@ -1,0 +1,5 @@
+# Arquivos gerados localmente, potencialmente grandes ou sujeitos a direitos específicos:
+*.db
+*.db-wal
+*.db-shm
+snapshots/
