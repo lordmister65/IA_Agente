@@ -14,6 +14,7 @@ def main():
     parser.add_argument("--voice", action="store_true", help="Lê respostas em voz alta pelo Piper")
     parser.add_argument("--mic", action="store_true", help="Perguntas por microfone com Whisper.cpp")
     parser.add_argument("--auto", action="store_true", help="Detecta sua fala automaticamente; requer --mic")
+    parser.add_argument("--avatar", action="store_true", help="Expõe estados para Unity em 127.0.0.1:8765")
     args = parser.parse_args()
     if args.auto and not args.mic:
         parser.error("--auto requer --mic")
@@ -24,9 +25,16 @@ def main():
         if args.check:
             print("Servidor llama.cpp acessível em", settings.url)
             return 0
+        avatar = None
+        if args.avatar:
+            from agent.avatar_bridge import AvatarBridge
+            avatar = AvatarBridge()
+            print("Avatar Unity: http://127.0.0.1:8765/state")
         conversation = Conversation(settings.history_turns)
         if args.benchmark:
             question = "Em duas frases, explique o que é um computador."
+            if avatar:
+                avatar.set_state("thinking")
             start = perf_counter()
             answer = llm.chat(settings.model, conversation.messages(question))
             print("Pergunta:", question)
@@ -50,12 +58,16 @@ def main():
                         print("Histórico limpo.")
                         continue
                     try:
+                        if avatar:
+                            avatar.set_state("listening")
                         audio_start = perf_counter()
                         question = listen_auto() if args.auto else listen()
                         audio_elapsed = perf_counter() - audio_start
                         print("Você:", question)
                         print(f"[Escuta + transcrição: {audio_elapsed:.2f} s (inclui tempo falando e silêncio)]")
                     except MicrophoneError as error:
+                        if avatar:
+                            avatar.set_state("error")
                         print("Aviso: falha no microfone/transcrição:", error, file=sys.stderr)
                         continue
                 else:
@@ -64,6 +76,8 @@ def main():
                 print("\nAté logo!")
                 return 0
             if not question:
+                if avatar:
+                    avatar.set_state("idle")
                 continue
             if question.lower() in ("/sair", "sair", "/exit"):
                 return 0
@@ -78,12 +92,18 @@ def main():
             llm_elapsed = perf_counter() - start
             print(f"[Qwen3 (geração da resposta): {llm_elapsed:.2f} s]")
             if args.voice:
+                if avatar:
+                    avatar.set_state("talking")
                 voice_start = perf_counter()
                 try:
                     speak(answer)
                     print(f"[Piper (geração + reprodução): {perf_counter() - voice_start:.2f} s]")
                 except VoiceError as error:
+                    if avatar:
+                        avatar.set_state("error")
                     print("Aviso: falha na voz:", error, file=sys.stderr)
+            if avatar:
+                avatar.set_state("idle")
 
     except (LocalLLMError, ValueError) as error:
         print("Erro:", error, file=sys.stderr)
